@@ -6,7 +6,7 @@ INVENTREE_API_VERSION = 585
 
 INVENTREE_API_TEXT = """
 
-v585 -> 2026-11-26 : https://github.com/inventree/InvenTree/pull/XXXXX
+v585 -> 2026-11-26 : https://github.com/inventree/InvenTree/pull/13418
     - "tags" fields are now reported with the "tags" type (instead of "list") in OPTIONS responses
     - "tags" fields can now be imported via the data importer (as a comma-separated list)
 
