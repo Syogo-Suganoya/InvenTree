@@ -404,6 +404,31 @@ class PartCategoryAPITest(InvenTreeAPITestCase):
 
             self.assertEqual(response.data['description'], 'A part category')
 
+    def test_invisible_chars_nested(self):
+        """Test that invisible characters are removed from nested keys and lists."""
+        url = reverse('api-generic-metadata', kwargs={'model': 'partcategory', 'pk': 1})
+
+        response = self.patch(
+            url,
+            {
+                'metadata': {
+                    'ke\u0000y': ['a\u0000b', {'in\u0000ner': 'c\u0000d'}, 1],
+                    'nested': {'de\u0000ep': ['e\u0000f']},
+                    'lines': ['one\ntwo'],
+                }
+            },
+            expected_code=200,
+        )
+
+        metadata = PartCategory.objects.get(pk=1).metadata
+
+        self.assertEqual(metadata['key'], ['ab', {'inner': 'cd'}, 1])
+        self.assertEqual(metadata['nested'], {'deep': ['ef']})
+        self.assertEqual(metadata['lines'], ['one\ntwo'])
+        self.assertNotIn('ke\u0000y', metadata)
+
+        self.assertEqual(response.data['metadata'], metadata)
+
     def test_category_delete_blocked(self):
         """A category cannot be deleted (with its parts) if any part cannot be deleted."""
         from common.settings import set_global_setting
