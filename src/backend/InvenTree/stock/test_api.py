@@ -4601,6 +4601,60 @@ class StockAdjustmentCustomStatusTest(StockAPITestCase):
         item.refresh_from_db()
         self.assertEqual(item.quantity, 10)
 
+    def test_count_allocated_stock(self):
+        """Stock count must not reduce quantity below active allocations."""
+        item = StockItem.objects.create(
+            part=self.part, location=self.source, quantity=10
+        )
+
+        customer = company.models.Company.objects.create(
+            name='Count test customer', is_customer=True
+        )
+        sales_order = order.models.SalesOrder.objects.create(
+            customer=customer, reference='SO-COUNT-TEST'
+        )
+        shipment = order.models.SalesOrderShipment.objects.create(
+            order=sales_order, reference='SHIP-COUNT-TEST'
+        )
+        line = order.models.SalesOrderLineItem.objects.create(
+            order=sales_order, part=self.part, quantity=6
+        )
+        order.models.SalesOrderAllocation.objects.create(
+            line=line, shipment=shipment, item=item, quantity=6
+        )
+
+        url = reverse('api-stock-count')
+
+        def count(quantity, expected_code):
+            response = self.post(
+                url,
+                {'items': [{'pk': item.pk, 'quantity': quantity}]},
+                expected_code=expected_code,
+            )
+            item.refresh_from_db()
+            return response
+
+        # Below the allocated quantity - rejected, and the stock item is unchanged
+        response = count(5, 400)
+        self.assertIn('allocated quantity (6)', str(response.data['items']))
+        self.assertEqual(item.quantity, 10)
+
+        # Down to (exactly) the allocated quantity, or any increase, is allowed
+        count(6, 201)
+        self.assertEqual(item.quantity, 6)
+        count(8, 201)
+        self.assertEqual(item.quantity, 8)
+
+        # Simulate an item which is already over-allocated
+        StockItem.objects.filter(pk=item.pk).update(quantity=3)
+
+        count(2, 400)
+        self.assertEqual(item.quantity, 3)
+        count(3, 201)
+        self.assertEqual(item.quantity, 3)
+        count(4, 201)
+        self.assertEqual(item.quantity, 4)
+
 
 class StockTransferMergeTest(StockAPITestCase):
     """Tests for optional merge-on-transfer behavior."""

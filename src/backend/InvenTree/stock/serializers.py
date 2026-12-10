@@ -2168,6 +2168,29 @@ class StockAdjustmentSerializer(serializers.Serializer):
         return data
 
 
+class StockCountItemSerializer(StockAdjustmentItemSerializer):
+    """Serializer for a single StockItem within a stock count request."""
+
+    def check_row_allocations(self, stock_item: StockItem, quantity) -> None:
+        """Prevent a count from reducing the stock item below its allocated quantity.
+
+        Counting the same (or a greater) quantity is always allowed, even if the
+        stock item is already over-allocated.
+        """
+        # Note: the quantity of a serialized item is not changed by a stock count
+        if stock_item.serialized or quantity >= stock_item.quantity:
+            return
+
+        allocated = self.context['_stock_allocated'].get(stock_item.pk, Decimal(0))
+
+        if quantity < allocated:
+            raise ValidationError({
+                'quantity': _(
+                    'Stock item is allocated: quantity must not be less than the allocated quantity ({allocated})'
+                ).format(allocated=InvenTree.helpers.normalize(allocated))
+            })
+
+
 class StockCountSerializer(StockAdjustmentSerializer):
     """Serializer for counting stock items."""
 
@@ -2175,6 +2198,8 @@ class StockCountSerializer(StockAdjustmentSerializer):
         """Metaclass options."""
 
         fields = ['items', 'notes', 'location']
+
+    items = StockCountItemSerializer(many=True, check_allocations=True)
 
     location = serializers.PrimaryKeyRelatedField(
         queryset=StockLocation.objects.filter(),
