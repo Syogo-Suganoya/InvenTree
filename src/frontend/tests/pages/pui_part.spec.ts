@@ -1328,6 +1328,25 @@ test('Parts - Test Results', async ({ browser }) => {
 
   await page.getByText(/1 - \d+ \/ 1\d\d/).waitFor();
   await page.getByText('Blue Paint Applied').waitFor();
+
+  // Test results can be added by a user with stock 'add' permission
+  await page.getByLabel('add-test-result').first().waitFor();
+});
+
+test('Parts - Test Results (read only)', async ({ browser }) => {
+  const page = await doCachedLogin(browser, {
+    url: '/part/74/test_results',
+    user: readeruser
+  });
+
+  await page.getByText(/1 - \d+ \/ 1\d\d/).waitFor();
+  await page.getByText('Blue Paint Applied').waitFor();
+
+  // A user without stock 'add' permission cannot add test results
+  await expect(page.getByLabel('add-test-result')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'action-button-add-test-result' })
+  ).toHaveCount(0);
 });
 
 test('Parts - Notes', async ({ browser }) => {
