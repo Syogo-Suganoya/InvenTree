@@ -1540,6 +1540,50 @@ test('Parts - Import supplier part', async ({ browser }) => {
   await deletePart('BOLT-M5-5');
 });
 
+test('Parts - Import supplier part (search error)', async ({ browser }) => {
+  const page = await doCachedLogin(browser, {
+    url: 'part/category/1/parts'
+  });
+
+  // Ensure that the sample supplier plugin is enabled
+  await setPluginState({
+    plugin: 'samplesupplier',
+    state: true
+  });
+
+  // Simulate a failure of the supplier search (e.g. the supplier API is down)
+  await page.route('**/api/supplier/search/**', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'Supplier API unavailable' })
+    })
+  );
+
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+
+  await page.getByRole('button', { name: 'action-menu-add-parts' }).click();
+  await page
+    .getByRole('menuitem', {
+      name: 'action-menu-add-parts-import-from-supplier'
+    })
+    .click();
+
+  await page
+    .getByRole('textbox', { name: 'textbox-search-for-part' })
+    .fill('M5');
+  await page.waitForTimeout(250);
+  await page
+    .getByRole('textbox', { name: 'textbox-search-for-part' })
+    .press('Enter');
+
+  // The error is displayed, and the search is no longer loading
+  await page.getByText('Search failed').waitFor();
+  await page.getByText('Supplier API unavailable').waitFor();
+  await page.getByText('Found 0 results').waitFor();
+});
+
 test('Parts - Add button visible in Parametric View (admin)', async ({
   browser
 }) => {
