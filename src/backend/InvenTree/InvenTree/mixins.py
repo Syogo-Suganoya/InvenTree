@@ -267,12 +267,34 @@ class CleanBase:
                 ret = self.clean_string(k, v)
             elif isinstance(v, dict):
                 ret = self.clean_data(v)
+            elif isinstance(v, list):
+                ret = self.remove_control_characters(v)
             else:
                 ret = v
 
-            clean_data[k] = ret
+            clean_data[self.remove_control_characters(k)] = ret
 
         return clean_data
+
+    def remove_control_characters(self, data):
+        """Remove non-printable characters from keys and strings nested in the data.
+
+        Only non-printable characters are removed here (HTML is not stripped),
+        so that the stored values are otherwise kept as provided.
+        """
+        if isinstance(data, str):
+            return remove_non_printable_characters(data, remove_newline=False)
+
+        if isinstance(data, list):
+            return [self.remove_control_characters(item) for item in data]
+
+        if isinstance(data, dict):
+            return {
+                self.remove_control_characters(k): self.remove_control_characters(v)
+                for k, v in data.items()
+            }
+
+        return data
 
 
 class CleanMixin(CleanCreate, CleanUpdate, CleanBase):
