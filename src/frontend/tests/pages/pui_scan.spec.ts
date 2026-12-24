@@ -226,3 +226,35 @@ test('Barcode Scanning - Forms', async ({ browser }) => {
     page.getByRole('textbox', { name: 'tree-field-location' })
   ).toHaveValue('Offsite Storage');
 });
+
+test('Barcode Scanning - Stock Transfer', async ({ browser }) => {
+  const page = await doCachedLogin(browser, {
+    user: adminuser,
+    url: 'stock/item/1225/details'
+  });
+
+  // Ensure the user setting is enabled
+  await setSettingState({
+    setting: 'BARCODE_IN_FORM_FIELDS',
+    value: true,
+    type: 'user'
+  });
+  await page.reload();
+
+  await page.getByLabel('action-menu-stock-operations').click();
+  await page.getByLabel('action-menu-stock-operations-transfer').click();
+
+  await page
+    .getByRole('button', { name: 'barcode-scan-button-stocklocation' })
+    .click();
+  await page
+    .getByRole('textbox', { name: 'barcode-scan-keyboard-input' })
+    .fill('INV-SL37');
+  await page.getByRole('button', { name: 'Scan', exact: true }).click();
+
+  await expect(
+    page.getByRole('textbox', { name: 'tree-field-location' })
+  ).toHaveValue('Offsite Storage');
+
+  await page.getByRole('button', { name: 'Cancel' }).click();
+});
