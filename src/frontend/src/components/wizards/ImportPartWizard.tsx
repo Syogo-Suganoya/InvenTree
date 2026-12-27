@@ -35,6 +35,7 @@ import { Link } from 'react-router';
 import { api } from '../../App';
 import { usePartFields } from '../../forms/PartForms';
 import { InvenTreeIcon } from '../../functions/icons';
+import { showApiErrorMessage } from '../../functions/notifications';
 import { useEditApiFormModal } from '../../hooks/UseForm';
 import useWizard from '../../hooks/UseWizard';
 import { StockItemTable } from '../../tables/stock/StockItemTable';
@@ -161,15 +162,25 @@ const SearchStep = ({
 
       setIsLoading(true);
       const [plugin_slug, supplier_slug] = JSON.parse(supplier);
-      const res = await api.get(apiUrl(ApiEndpoints.plugin_supplier_search), {
-        params: {
-          plugin: plugin_slug,
-          supplier: supplier_slug,
-          term: searchValue
-        }
-      });
-      setSearchResults(res.data ?? []);
-      setIsLoading(false);
+
+      try {
+        const res = await api.get(apiUrl(ApiEndpoints.plugin_supplier_search), {
+          params: {
+            plugin: plugin_slug,
+            supplier: supplier_slug,
+            term: searchValue
+          }
+        });
+        setSearchResults(res.data ?? []);
+      } catch (err: any) {
+        setSearchResults([]);
+        showApiErrorMessage({
+          error: err,
+          title: t`Search failed`
+        });
+      } finally {
+        setIsLoading(false);
+      }
     },
     [supplier, searchValue]
   );
