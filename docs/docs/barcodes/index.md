@@ -95,7 +95,7 @@ Any field which supports barcode input will have this functionality, such as all
 
 ### User Configuration
 
-By default, barcode scanning in form fields is disabled. Each user can enable this feature via their [user preferences](../settings/user.md#display-settings).
+By default, barcode scanning in form fields is enabled (as long as barcode support is enabled in the [global settings](../settings/global.md#barcodes)). Each user can disable this feature via their [user preferences](../settings/user.md#display-settings).
 
 ## App Integration
 
